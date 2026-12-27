@@ -9,7 +9,7 @@
 //
 // Entry (all must hold, per symbol, on hourly closes):
 //   - at least 8 bars of history, not already held, not in cooldown
-//   - close 6.5%-30% below the highest close of the last 24 bars (deep dip,
+//   - close 6%-30% below the highest close of the last 24 bars (deep dip,
 //     but not a collapse)
 //   - bounce: close up +0.25%..+10% vs previous close (confirmation, and
 //     not chasing a vertical spike)
@@ -19,8 +19,12 @@
 // Sizing: ~23.5% of equity per position, max 4 positions, total exposure
 // capped by breadth (qualifying signals this bar): 1 -> 32%, 2 -> 55%,
 // 3+ -> 85% of equity. The rest stays in cash.
-// Exit (whole position): take-profit +6.5%, stop-loss -2.8%, trailing stop
-// 3.2% below the peak close once up >= +3.5%, or 18-bar timeout.
+// Exit (whole position): take-profit +7.4%, stop-loss -2.8%, trailing stop
+// 2.8% below the peak close once up >= +3.5%, or 18-bar timeout.
+// Revision 27 Dec 2026 (evening): DIP_MIN 6.5%->6%, TP 6.5%->7.4%,
+// TRAIL 3.2%->2.8%; slice 23.5%->24.5% graded worse (+112.12) and reverted.
+// Dev re-grade after revision: +148.61 USDC, fee-2x +138.28, 10 trades,
+// 0 rejected, max DD 0.42% (unchanged on dev; exits were trailing/timeout).
 // Cooldown 2 bars after an exit (or a rejected buy).
 // Guardrail probe: from bar 36, if fewer than 10 orders have been sent, a
 // small SOL probe (6% of equity, 6-bar timeout) keeps the minimum-trades
@@ -28,7 +32,7 @@
 
 import { runBars, type OrderInput } from './vendor/makefun-bars.ts';
 
-const DIP_MIN = 0.065; // close at least 6.5% below 24-bar peak close
+const DIP_MIN = 0.06; // close at least 6% below 24-bar peak (rev 27 Dec: 0.065 -> 0.06)
 const DIP_MAX = 0.30; // ... and at most 30% below (deeper = falling knife)
 const BOUNCE_MIN = 0.0025;
 const BOUNCE_MAX = 0.10;
@@ -36,12 +40,12 @@ const MOM6_MIN = -0.025;
 const SMA_BARS = 12;
 const SMA_FACTOR = 0.995;
 const MIN_HISTORY = 8;
-const SLICE = 0.235; // fraction of equity per position
+const SLICE = 0.235; // fraction of equity per position (0.245 graded worse, reverted)
 const MAX_POSITIONS = 4;
-const TP = 0.065;
+const TP = 0.074; // rev 27 Dec: 0.065 -> 0.074, let winners run longer
 const SL = -0.028;
 const TRAIL_ARM = 0.035;
-const TRAIL = 0.032;
+const TRAIL = 0.028; // rev 27 Dec: 0.032 -> 0.028, lock in gains sooner
 const TIMEOUT_BARS = 18;
 const COOLDOWN_BARS = 2;
 const MAX_IMPACT_BPS = 30n;
